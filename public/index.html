@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KaytwW_AFK Console</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Consolas, Monaco, monospace;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #1e293b;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      margin-bottom: 16px;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: bold;
+      color: #38bdf8;
+    }
+    .badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      background: #0f172a;
+      border: 1px solid #475569;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #334155; }
+    button.secondary:hover { background: #475569; }
+    .send-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 13px;
+    }
+    #consoleBox {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+      height: 400px;
+      overflow-y: auto;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-line { margin-bottom: 4px; }
+    .log-time { color: #64748b; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title">KaytwW_AFK — SMP Bot Panel</div>
+        <div id="serverInfo" style="font-size: 12px; color: #94a3b8; margin-top: 4px;">
+          Owner: KaytwW
+        </div>
+      </div>
+      <div class="badges">
+        <span id="statusBadge" class="badge">Status: Starting...</span>
+        <span id="jumpBadge" class="badge">Jump: OFF</span>
+        <span id="sitBadge" class="badge">Sit: OFF</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button onclick="sendAction('jump_on')">Jump ON</button>
+      <button class="secondary" onclick="sendAction('jump_off')">Jump OFF</button>
+      <button onclick="sendAction('sit_on')">Sit ON</button>
+      <button class="secondary" onclick="sendAction('sit_off')">Sit OFF</button>
+      <button class="secondary" onclick="sendAction('reconnect')">Force Reconnect</button>
+      <button class="secondary" onclick="clearConsole()">Clear Console</button>
+    </div>
+
+    <div class="send-row">
+      <input
+        id="cmdInput"
+        type="text"
+        placeholder="Chat message ya /command bhejo (e.g. XHFIFI command ok ya /tps)"
+        onkeydown="if(event.key==='Enter') sendChat()"
+      />
+      <button onclick="sendChat()">Send</button>
+    </div>
+
+    <div id="consoleBox"></div>
+  </div>
+
+  <script>
+    const consoleBox = document.getElementById('consoleBox');
+    const statusBadge = document.getElementById('statusBadge');
+    const jumpBadge = document.getElementById('jumpBadge');
+    const sitBadge = document.getElementById('sitBadge');
+    const serverInfo = document.getElementById('serverInfo');
+
+    function appendLog(time, text) {
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      div.innerHTML = `<span class="log-time">[${time}]</span><span>${escapeHtml(text)}</span>`;
+      consoleBox.appendChild(div);
+      consoleBox.scrollTop = consoleBox.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    }
+
+    function updateState(state) {
+      if (!state) return;
+      statusBadge.textContent = `Status: ${state.status}`;
+      jumpBadge.textContent = `Jump: ${state.jumping ? 'ON' : 'OFF'}`;
+      sitBadge.textContent = `Sit: ${state.sitting ? 'ON' : 'OFF'}`;
+      serverInfo.textContent = `Host: ${state.host}:${state.port} | Version: ${state.version} | Owner: ${state.owner}`;
+    }
+
+    async function sendAction(action) {
+      await fetch('/api/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('cmdInput');
+      const message = input.value.trim();
+      if (!message) return;
+      input.value = '';
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message })
+      });
+    }
+
+    function clearConsole() {
+      consoleBox.innerHTML = '';
+    }
+
+    const evtSource = new EventSource('/api/events');
+    evtSource.addEventListener('init', (e) => {
+      const data = JSON.parse(e.data);
+      updateState(data.state);
+      consoleBox.innerHTML = '';
+      (data.logs || []).forEach((item) => appendLog(item.time, item.text));
+    });
+    evtSource.addEventListener('log', (e) => {
+      const item = JSON.parse(e.data);
+      appendLog(item.time, item.text);
+    });
+    evtSource.addEventListener('state', (e) => {
+      updateState(JSON.parse(e.data));
+    });
+  </script>
+</body>
+</html>

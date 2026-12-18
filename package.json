@@ -1,0 +1,16 @@
+{
+  "name": "kaytww-afk-bot",
+  "version": "1.0.0",
+  "description": "KaytwW_AFK Minecraft SMP Bot with Web Console",
+  "main": "bot.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "mineflayer": "^4.23.0"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
